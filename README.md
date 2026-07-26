@@ -103,9 +103,9 @@ SmartSpend AI is installable on desktop and mobile devices and continues to func
 
 ## Live Demo
 
-**Application:** *<Add Vercel Deployment Link>*
+**Application:** *https://smartspend-ai-brown-eta.vercel.app/login*
 
-**Demo Video:** *<Add YouTube / Drive Link>*
+**Demo Video:** *https://drive.google.com/file/d/1uJf7ZQN5-ABHs05u5dq8Aci_y5LPy77Z/view?usp=sharing*
 
 The demo showcases:
 
