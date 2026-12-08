@@ -1,4 +1,8 @@
 import * as transactionService from "../services/transaction.service.js"
+import {
+  todayKey,
+  tryAwardXP,
+} from "../services/xp.service.js"
 
 export const createTransaction = async (
   req,
@@ -11,6 +15,12 @@ export const createTransaction = async (
         req.user.id,
         req.body
       )
+
+    await tryAwardXP(
+      req.user.id,
+      "TRANSACTION_ADDED",
+      `txn:${transaction.id}:created`
+    )
 
     res.status(201).json({
       success: true,
@@ -53,6 +63,13 @@ export const updateTransaction = async (
         req.params.id,
         req.body
       )
+
+    // At most once per transaction per day.
+    await tryAwardXP(
+      req.user.id,
+      "TRANSACTION_EDITED",
+      `txn:${transaction.id}:edited:${todayKey()}`
+    )
 
     res.status(200).json({
       success: true,

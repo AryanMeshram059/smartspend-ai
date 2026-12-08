@@ -195,7 +195,10 @@ export default function AiCenter() {
       console.error(error)
 
       const fallbackMessage =
-        "Sorry, I couldn't process your request. Please try again."
+        error?.response?.status === 429
+          ? error.response.data?.message ||
+            "You've hit the AI message limit. Please try again later."
+          : "Sorry, I couldn't process your request. Please try again."
 
       setMessages([
         ...updatedMessages,

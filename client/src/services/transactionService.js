@@ -2,6 +2,7 @@ import supabase from "../lib/supabase"
 import {
   CACHE_KEYS,
   fetchJsonWithCache,
+  saveCachedData,
 } from "../pwa/cacheManager"
 
 const API_URL = `${import.meta.env.VITE_API_URL}/api`
@@ -86,7 +87,12 @@ const transactionService = {
       }
     )
 
-    return readJson(response)
+    const result = await readJson(response)
+
+    // Invalidate dashboard cache after creating transaction
+    saveCachedData(CACHE_KEYS.dashboard, null)
+
+    return result
   },
 
   async updateTransaction(id, data) {
@@ -106,7 +112,12 @@ const transactionService = {
       }
     )
 
-    return readJson(response)
+    const result = await readJson(response)
+
+    // Invalidate dashboard cache after updating transaction
+    saveCachedData(CACHE_KEYS.dashboard, null)
+
+    return result
   },
 
   async deleteTransaction(id) {
@@ -122,7 +133,12 @@ const transactionService = {
       }
     )
 
-    return readJson(response)
+    const result = await readJson(response)
+
+    // Invalidate dashboard cache after deleting transaction
+    saveCachedData(CACHE_KEYS.dashboard, null)
+
+    return result
   },
 }
 
