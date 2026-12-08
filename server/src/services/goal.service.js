@@ -10,6 +10,23 @@ function assertNumericId(id, label) {
   }
 }
 
+function parseAmount(value, label, { allowZero }) {
+  const amount = Number(value)
+  const valid =
+    Number.isFinite(amount) &&
+    (allowZero ? amount >= 0 : amount > 0)
+
+  if (!valid) {
+    const error = new Error(
+      `${label} must be ${allowZero ? "zero or more" : "greater than zero"}.`
+    )
+    error.status = 400
+    throw error
+  }
+
+  return amount
+}
+
 function notFound(message) {
   const error = new Error(message)
   error.status = 404
@@ -23,8 +40,12 @@ export const createGoal = async (userId, goal) => {
       {
         user_id: userId,
         title: goal.title,
-        target_amount: goal.target_amount,
-        current_amount: goal.current_amount || 0,
+        target_amount: parseAmount(goal.target_amount, "Target amount", {
+          allowZero: false,
+        }),
+        current_amount: parseAmount(goal.current_amount || 0, "Saved amount", {
+          allowZero: true,
+        }),
         deadline: goal.deadline,
         completed: false,
       },
@@ -58,9 +79,58 @@ export const updateGoal = async (
 ) => {
   assertNumericId(goalId, "Goal")
 
+  // Only these fields are client-editable. `completed` is always derived
+  // here, and `user_id`/`id` can never be changed through the API.
+  const sanitized = {}
+  if (updates.title !== undefined) {
+    sanitized.title = String(updates.title).trim()
+  }
+  if (updates.deadline !== undefined) {
+    sanitized.deadline = updates.deadline || null
+  }
+  if (updates.target_amount !== undefined) {
+    sanitized.target_amount = parseAmount(
+      updates.target_amount,
+      "Target amount",
+      { allowZero: false }
+    )
+  }
+  if (updates.current_amount !== undefined) {
+    sanitized.current_amount = parseAmount(
+      updates.current_amount,
+      "Saved amount",
+      { allowZero: true }
+    )
+  }
+
+  if (
+    sanitized.target_amount !== undefined ||
+    sanitized.current_amount !== undefined
+  ) {
+    const { data: existing, error: fetchError } = await supabase
+      .from("goals")
+      .select("target_amount, current_amount")
+      .eq("id", goalId)
+      .eq("user_id", userId)
+      .maybeSingle()
+
+    if (fetchError) throw fetchError
+    if (!existing) {
+      notFound(
+        "Goal no longer exists or belongs to another user."
+      )
+    }
+
+    const target =
+      sanitized.target_amount ?? Number(existing.target_amount)
+    const current =
+      sanitized.current_amount ?? Number(existing.current_amount)
+    sanitized.completed = current >= target
+  }
+
   const { data, error } = await supabase
     .from("goals")
-    .update(updates)
+    .update(sanitized)
     .eq("id", goalId)
     .eq("user_id", userId)
     .select()
@@ -100,6 +170,12 @@ export const addSavings = async (
 ) => {
   assertNumericId(goalId, "Goal")
 
+  // Negative "savings" would un-complete a goal so it could be completed
+  // (and rewarded) again.
+  amount = parseAmount(amount, "Savings amount", {
+    allowZero: false,
+  })
+
   // Fetch current goal
   const { data: goal, error: fetchError } =
     await supabase
@@ -118,6 +194,8 @@ export const addSavings = async (
 
   const newAmount =
     Number(goal.current_amount) + Number(amount)
+
+  const wasCompleted = goal.completed
 
   const completed =
     newAmount >= Number(goal.target_amount)
@@ -140,5 +218,9 @@ export const addSavings = async (
     )
   }
 
-  return data
+  return {
+    ...data,
+    justCompleted:
+      !wasCompleted && completed,
+  }
 }

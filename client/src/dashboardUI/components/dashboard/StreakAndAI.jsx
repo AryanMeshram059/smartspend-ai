@@ -12,6 +12,8 @@ export function StreakCard() {
   const {
     level,
     xp,
+    xpIntoLevel,
+    xpNeeded,
     nextLevelXp,
   } = analytics.gamification
   return (
@@ -62,7 +64,10 @@ export function StreakCard() {
         >
           <div
             className="h-full rounded-full transition-all"
-            style={{ width: `${Math.min((xp / nextLevelXp) * 100,100)}%`, background: "var(--ss-accent)" }}
+            style={{ width: `${Math.min(
+              (xpIntoLevel / xpNeeded) * 100,
+              100
+            )}%`, background: "var(--ss-accent)" }}
           />
         </div>
 

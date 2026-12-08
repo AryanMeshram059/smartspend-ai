@@ -2,6 +2,7 @@ import supabase from "../lib/supabase"
 import {
   CACHE_KEYS,
   fetchJsonWithCache,
+  saveCachedData,
 } from "../pwa/cacheManager"
 
 const API_URL = `${import.meta.env.VITE_API_URL}/api`
@@ -44,7 +45,12 @@ const goalService = {
       }
     )
 
-    return response.json()
+    const result = await response.json()
+
+    // Invalidate dashboard cache after creating goal
+    saveCachedData(CACHE_KEYS.dashboard, null)
+
+    return result
   },
 
   async updateGoal(id, data) {
@@ -62,7 +68,12 @@ const goalService = {
       }
     )
 
-    return response.json()
+    const result = await response.json()
+
+    // Invalidate dashboard cache after updating goal
+    saveCachedData(CACHE_KEYS.dashboard, null)
+
+    return result
   },
 
   async addSavings(id, amount) {
@@ -82,7 +93,12 @@ const goalService = {
       }
     )
 
-    return response.json()
+    const result = await response.json()
+
+    // Invalidate dashboard cache after adding savings
+    saveCachedData(CACHE_KEYS.dashboard, null)
+
+    return result
   },
 
   async deleteGoal(id) {
@@ -98,7 +114,12 @@ const goalService = {
       }
     )
 
-    return response.json()
+    const result = await response.json()
+
+    // Invalidate dashboard cache after deleting goal
+    saveCachedData(CACHE_KEYS.dashboard, null)
+
+    return result
   },
 }
 

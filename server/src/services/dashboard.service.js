@@ -71,22 +71,20 @@ export const getDashboardAnalytics = async (
     }
 
     if (tx.type === "income") {
-      monthlyMap[monthIndex].income +=
-        Number(tx.amount)
+      monthlyMap[monthIndex].income += Number(tx.amount)
     } else {
-      monthlyMap[monthIndex].expenses +=
-        Number(tx.amount)
+      monthlyMap[monthIndex].expenses += Number(tx.amount)
     }
   })
 
-  // Sort by month index to maintain chronological order (Jan-Dec)
   const monthlyOverview = Array.from(
     { length: 12 },
-    (_, i) => monthlyMap[i] || {
-      month: monthNames[i],
-      income: 0,
-      expenses: 0,
-    }
+    (_, i) =>
+      monthlyMap[i] || {
+        month: monthNames[i],
+        income: 0,
+        expenses: 0,
+      }
   )
 
   // Category Split
@@ -94,9 +92,7 @@ export const getDashboardAnalytics = async (
   const categoryMap = {}
 
   transactions
-    .filter(
-      (tx) => tx.type === "expense"
-    )
+    .filter((tx) => tx.type === "expense")
     .forEach((tx) => {
       categoryMap[tx.category] =
         (categoryMap[tx.category] || 0) +
@@ -109,42 +105,48 @@ export const getDashboardAnalytics = async (
       0
     )
 
-  const categorySplit =
-    Object.entries(categoryMap).map(
-      ([name, amount]) => ({
-        name,
-        value:
-          totalCategorySpend === 0
-            ? 0
-            : Math.round(
-                (amount /
-                  totalCategorySpend) *
-                  100
-              ),
-      })
-    )
+  const categorySplit = Object.entries(
+    categoryMap
+  ).map(([name, amount]) => ({
+    name,
+    value:
+      totalCategorySpend === 0
+        ? 0
+        : Math.round(
+            (amount / totalCategorySpend) * 100
+          ),
+  }))
 
   // Recent Transactions
 
-  const recentTransactions =
-    [...transactions]
-      .sort(
-        (a, b) =>
-          new Date(
-            b.created_at
-          ) -
-          new Date(
-            a.created_at
-          )
-      )
-      .slice(0, 5)
+  const recentTransactions = [...transactions]
+    .sort(
+      (a, b) =>
+        new Date(b.created_at) -
+        new Date(a.created_at)
+    )
+    .slice(0, 5)
 
   // Gamification
 
   const level = user.level || 1
   const xp = user.xp || 0
-  const nextLevelXp =
-    level * 250
+
+  // XP required to reach current level
+  const currentLevelXP =
+    (level - 1) * 250
+
+  // XP into the current level (from 0 to 250)
+  const xpIntoLevel = Math.max(
+    xp - currentLevelXP,
+    0
+  )
+
+  // XP needed to reach next level from start of current level
+  const xpNeeded = 250
+
+  // Total XP needed to reach next level
+  const nextLevelXp = level * 250
 
   return {
     summary: {
@@ -163,6 +165,8 @@ export const getDashboardAnalytics = async (
     gamification: {
       level,
       xp,
+      xpIntoLevel,
+      xpNeeded,
       nextLevelXp,
     },
   }

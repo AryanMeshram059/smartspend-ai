@@ -1,7 +1,11 @@
 import supabase from "../db/supabase.js"
+import { updateLoginStreak } from "../services/streak.service.js"
 
 export const getMe = async (req, res, next) => {
   try {
+    console.log(`[Auth Controller] Getting user profile for ${req.user.id}`)
+    await updateLoginStreak(req.user.id)
+
     const { data, error } = await supabase
       .from("users")
       .select("*")
@@ -9,12 +13,14 @@ export const getMe = async (req, res, next) => {
       .single()
 
     if (error) {
+      console.error("[Auth Controller] User not found:", error)
       return res.status(404).json({
         success: false,
         message: "User not found",
       })
     }
 
+    console.log(`[Auth Controller] User profile retrieved for ${req.user.id}`)
     res.status(200).json({
       success: true,
       user: data,
@@ -32,6 +38,8 @@ export const createProfile = async (
   try {
     const { id, name, email } = req.body
 
+    console.log(`[Auth Controller] Creating profile for user ${id}`)
+
     const { data, error } =
       await supabase
         .from("users")
@@ -45,10 +53,18 @@ export const createProfile = async (
             streak: 0,
           },
         ])
+        .select()
 
-    if (error) throw error
+    if (error) {
+      console.error("[Auth Controller] Error creating profile:", error)
+      throw error
+    }
 
-    res.status(201).json(data)
+    console.log(`[Auth Controller] Profile created for user ${id}`)
+    res.status(201).json({
+      success: true,
+      user: data[0],
+    })
   } catch (error) {
     next(error)
   }

@@ -1,4 +1,8 @@
 import * as goalService from "../services/goal.service.js"
+import {
+  todayKey,
+  tryAwardXP,
+} from "../services/xp.service.js"
 
 export const createGoal = async (
   req,
@@ -11,6 +15,12 @@ export const createGoal = async (
         req.user.id,
         req.body
       )
+
+    await tryAwardXP(
+      req.user.id,
+      "GOAL_CREATED",
+      `goal:${goal.id}:created`
+    )
 
     res.status(201).json({
       success: true,
@@ -54,6 +64,13 @@ export const updateGoal = async (
         req.body
       )
 
+    // At most once per goal per day.
+    await tryAwardXP(
+      req.user.id,
+      "GOAL_UPDATED",
+      `goal:${goal.id}:updated:${todayKey()}`
+    )
+
     res.status(200).json({
       success: true,
       goal,
@@ -95,6 +112,22 @@ export const addSavings = async (
         req.params.id,
         req.body.amount
       )
+
+    // At most once per goal per day.
+    await tryAwardXP(
+      req.user.id,
+      "SAVINGS_ADDED",
+      `goal:${goal.id}:savings:${todayKey()}`
+    )
+
+    // Completion bonus: once per goal, ever.
+    if (goal.justCompleted) {
+      await tryAwardXP(
+        req.user.id,
+        "GOAL_COMPLETED",
+        `goal:${goal.id}:completed`
+      )
+    }
 
     res.status(200).json({
       success: true,
